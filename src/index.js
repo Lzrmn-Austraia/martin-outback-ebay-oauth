@@ -69,7 +69,7 @@ const mcpApi = {
 
       try {
         if (name === "list_active_ebay_listings") {
-          const limit = clampInteger(args.limit, 20, 1, 50);
+          const limit = clampInteger(args.limit, 20, 1, 100);
           return toolSuccess(id, {
             listings: await getActiveListings(env.EBAY_USER_TOKEN, limit),
           });
@@ -179,7 +179,7 @@ function toolDefinitions() {
           limit: {
             type: "integer",
             minimum: 1,
-            maximum: 50,
+            maximum: 100,
             default: 20,
           },
         },
@@ -625,7 +625,7 @@ function escapeXml(value = "") {
 }
 
 function safeCdata(value) {
-  return String(value).replaceAll("]]>", "]] ]]><![CDATA[>").replaceAll("]] ]]>" , "]]><![CDATA[>");
+  return String(value).replaceAll("]]>", "]] ]]><![CDATA[>").replaceAll("]] ]]>", "]]><![CDATA[>");
 }
 
 function toolSuccess(id, structuredContent) {
