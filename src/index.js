@@ -675,4 +675,12 @@ export default new OAuthProvider({
   clientRegistrationEndpoint: "/register",
   defaultHandler,
   tokenEndpoint: "/token",
+  clientIdMetadataDocumentEnabled: true,
+  clientRegistrationTTL: undefined,
+  resourceMetadata: {
+    resource: "https://martin-outback-ebay-oauth.scottlzrmn.workers.dev/mcp",
+    authorization_servers: [
+      "https://martin-outback-ebay-oauth.scottlzrmn.workers.dev",
+    ],
+  },
 });

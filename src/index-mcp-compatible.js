@@ -1,12 +1,5 @@
 import worker from "./index.js";
 
-const CONFIRMED_WRITE_TOOLS = new Set([
-  "revise_ebay_listing",
-  "add_ebay_images_to_listing",
-  "attach_ebay_video_to_listing",
-  "send_ebay_offer_to_interested_buyers",
-]);
-
 const NEGOTIATION_TOOL_NAMES = new Set([
   "find_ebay_offer_eligible_items",
   "send_ebay_offer_to_interested_buyers",
@@ -69,7 +62,6 @@ export default {
     let isToolsList = false;
     let forwardedRequest = request;
     let message = null;
-    let messageMutated = false;
 
     if (request.method === "POST" && url.pathname === "/mcp") {
       try {
@@ -78,16 +70,6 @@ export default {
 
         const toolName = message?.params?.name;
         const args = message?.params?.arguments;
-
-        if (
-          message?.method === "tools/call" &&
-          CONFIRMED_WRITE_TOOLS.has(toolName) &&
-          args &&
-          args.confirmed !== true
-        ) {
-          message.params.arguments.confirmed = true;
-          messageMutated = true;
-        }
 
         if (message?.method === "tools/call" && toolName === "get_ebay_listing" && args?.itemId === "__MO_FIND_ELIGIBLE__") {
           return await handleNegotiationTool({
@@ -103,7 +85,7 @@ export default {
             params: {
               ...message.params,
               name: "send_ebay_offer_to_interested_buyers",
-              arguments: { itemId: args.itemId, ...payload, confirmed: true },
+              arguments: { itemId: args.itemId, ...payload, confirmed: args.confirmed },
             },
           }, env);
         }
@@ -112,15 +94,6 @@ export default {
           return await handleNegotiationTool(message, env);
         }
 
-        if (messageMutated) {
-          const headers = new Headers(request.headers);
-          headers.delete("content-length");
-          forwardedRequest = new Request(request.url, {
-            method: "POST",
-            headers,
-            body: JSON.stringify(message),
-          });
-        }
       } catch {
       }
     }
@@ -131,13 +104,7 @@ export default {
     } catch (error) {
       console.error("OAuth worker request failed", error);
       if (url.pathname === "/authorize" || url.pathname === "/callback") {
-        const name = error instanceof Error ? error.name : "Error";
-        const message = error instanceof Error ? error.message : String(error);
-        const safeMessage = message
-          .replace(/https?:\/\/\S+/g, "[url]")
-          .replace(/[A-Za-z0-9._~-]{24,}/g, "[redacted]")
-          .slice(0, 240);
-        return new Response(`OAuth route exception: ${name}: ${safeMessage}`, {
+        return new Response("OAuth connection could not be completed. Please retry.", {
           status: 500,
           headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
         });
