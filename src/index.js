@@ -655,15 +655,47 @@ function mcpResponse(payload) {
   });
 }
 
+const LEGACY_CHATGPT_CLIENT_ID = "N7sFTPxwFOOTIOr_S";
+const LEGACY_CHATGPT_REDIRECT_URI =
+  "https://chatgpt.com/connector/oauth/P4minu9JGYql";
+
 const defaultHandler = {
   async fetch(request, env, ctx) {
-    const pathname = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const pathname = url.pathname;
     if (pathname === "/health") {
       return Response.json({ ok: true, service: "Martin Outback eBay OAuth MCP" });
     }
     if (pathname === "/") {
       return new Response("Martin Outback eBay OAuth MCP. Use /mcp");
     }
+
+    // Restore this exact ChatGPT public client after its old DCR record expired.
+    if (
+      pathname === "/authorize" &&
+      url.searchParams.get("client_id") === LEGACY_CHATGPT_CLIENT_ID &&
+      url.searchParams.get("redirect_uri") === LEGACY_CHATGPT_REDIRECT_URI
+    ) {
+      const key = `client:${LEGACY_CHATGPT_CLIENT_ID}`;
+      const saved = await env.OAUTH_KV.get(key);
+      if (!saved) {
+        await env.OAUTH_KV.put(
+          key,
+          JSON.stringify({
+            clientId: LEGACY_CHATGPT_CLIENT_ID,
+            redirectUris: [LEGACY_CHATGPT_REDIRECT_URI],
+            clientName: "ChatGPT",
+            clientUri: "https://chatgpt.com/",
+            grantTypes: ["authorization_code", "refresh_token"],
+            responseTypes: ["code"],
+            registrationDate: Math.floor(Date.now() / 1000),
+            tokenEndpointAuthMethod: "none",
+            authMethodExplicit: true,
+          })
+        );
+      }
+    }
+
     return handleAccessRequest(request, env, ctx);
   },
 };
