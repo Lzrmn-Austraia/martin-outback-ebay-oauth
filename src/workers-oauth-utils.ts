@@ -771,13 +771,15 @@ async function getApprovedClientsFromCookie(
 	if (parts.length !== 2) return null;
 
 	const [signatureHex, base64Payload] = parts;
-	const payload = atob(base64Payload);
 
-	const isValid = await verifySignature(signatureHex, payload, cookieSecret);
-
-	if (!isValid) return null;
-
+	// Browser cookies are untrusted input. A stale, malformed, or unverifiable
+	// approval cookie must never crash the Worker; treat it as unapproved so the
+	// normal OAuth approval flow can continue.
 	try {
+		const payload = atob(base64Payload);
+		const isValid = await verifySignature(signatureHex, payload, cookieSecret);
+		if (!isValid) return null;
+
 		const approvedClients = JSON.parse(payload);
 		if (
 			!Array.isArray(approvedClients) ||
@@ -786,7 +788,7 @@ async function getApprovedClientsFromCookie(
 			return null;
 		}
 		return approvedClients as string[];
-	} catch (_e) {
+	} catch {
 		return null;
 	}
 }
