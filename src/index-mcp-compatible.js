@@ -125,7 +125,25 @@ export default {
       }
     }
 
-    const response = await worker.fetch(forwardedRequest, env, ctx);
+    let response;
+    try {
+      response = await worker.fetch(forwardedRequest, env, ctx);
+    } catch (error) {
+      console.error("OAuth worker request failed", error);
+      if (url.pathname === "/authorize" || url.pathname === "/callback") {
+        const name = error instanceof Error ? error.name : "Error";
+        const message = error instanceof Error ? error.message : String(error);
+        const safeMessage = message
+          .replace(/https?:\/\/\S+/g, "[url]")
+          .replace(/[A-Za-z0-9._~-]{24,}/g, "[redacted]")
+          .slice(0, 240);
+        return new Response(`OAuth route exception: ${name}: ${safeMessage}`, {
+          status: 500,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+        });
+      }
+      throw error;
+    }
 
     if (!isToolsList) return response;
 
